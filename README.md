@@ -1,36 +1,134 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ديونDZ - Debt Management Platform
+
+منصة متكاملة لإدارة الديون والحسابات للمحلات التجارية في الجزائر.
+
+## Features
+
+- **Customer Management**: Add, edit, delete, search customers
+- **Debt Tracking**: Record debts, partial payments, overdue tracking
+- **Dashboard**: Stats, charts, recent activity
+- **Reports**: PDF and Excel export
+- **Blog**: Public blog with admin CRUD
+- **Admin Panel**: Analytics, audit log, feedback, contact management
+- **i18n**: Arabic (RTL) and French (LTR)
+- **Dark Mode**: System-aware with manual toggle
+- **Security**: Rate limiting, input validation, CSP headers
+
+## Tech Stack
+
+| Technology | Version |
+|------------|---------|
+| Next.js | 16.2.9 |
+| React | 19.2.4 |
+| TypeScript | 5.x |
+| Tailwind CSS | 4.x |
+| Prisma | 7.8.0 |
+| Better Auth | 1.6.22 |
+| next-intl | 4.13.0 |
+| Zod | 4.4.3 |
+| SQLite | via libsql |
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 20+
+- npm 10+
+
+### Installation
+
+```bash
+git clone <repo-url>
+cd deondz
+npm install
+```
+
+### Environment Variables
+
+```bash
+cp .env.example .env
+# Edit .env with your settings
+```
+
+### Database Setup
+
+```bash
+npx prisma migrate dev
+```
+
+### Development
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000/ar](http://localhost:3000/ar) for Arabic or [http://localhost:3000/fr](http://localhost:3000/fr) for French.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Production Build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+npm start
+```
 
-## Learn More
+See [docs/production-deployment.md](docs/production-deployment.md) for detailed deployment instructions.
 
-To learn more about Next.js, take a look at the following resources:
+## Project Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+See [PROJECT_MAP.md](PROJECT_MAP.md) for full directory structure.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Environment Variables
 
-## Deploy on Vercel
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DATABASE_URL` | Yes | SQLite database path |
+| `BETTER_AUTH_SECRET` | Yes | Random 64-char secret |
+| `BETTER_AUTH_URL` | Yes | App public URL |
+| `CHARGILY_WEBHOOK_SECRET` | No | Chargily Pay webhook secret |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Database Migration
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+# Create new migration after schema changes
+npx prisma migrate dev --name description
+
+# Apply migrations in production
+npx prisma migrate deploy
+
+# Regenerate client
+npx prisma generate
+```
+
+## Backup
+
+```bash
+sqlite3 prisma/deondz.db ".backup 'backup-$(date +%Y%m%d).db'"
+```
+
+See [docs/backup-and-restore.md](docs/backup-and-restore.md) for automated backup setup.
+
+## Chargily Pay Configuration
+
+1. Create a Chargily Pay account
+2. Get your webhook secret from the dashboard
+3. Set `CHARGILY_WEBHOOK_SECRET` in `.env`
+4. Configure webhook URL: `https://yourdomain.com/api/chargily/webhook`
+5. Test mode is active by default
+
+## PostgreSQL Migration
+
+See [docs/migrate-to-postgresql.md](docs/migrate-to-postgresql.md) for production database migration.
+
+## Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start development server |
+| `npm run build` | Production build |
+| `npm start` | Start production server |
+| `npm run lint` | Run ESLint |
+| `npx prisma studio` | Open database UI |
+
+## License
+
+Private - All rights reserved.

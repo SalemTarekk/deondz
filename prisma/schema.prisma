@@ -1,0 +1,304 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model user {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  storeName     String    @default("")
+  phone         String?
+  role          String    @default("owner")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  session         session[]
+  account         account[]
+  customers       Customer[]
+  debts           Debt[]
+  payments        Payment[]
+  articles        Article[]
+  feedback        Feedback[]
+  analyticsEvents AnalyticsEvent[]
+  auditLogs       AuditLog[]
+  storeSettings   StoreSettings?
+  subscription    Subscription?
+  paymentHistory  PaymentHistory[]
+}
+
+model session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user user @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model account {
+  id           String   @id @default(cuid())
+  userId       String
+  accountId    String   @default("")
+  providerId   String   @default("")
+  accessToken  String?
+  refreshToken String?
+  idToken      String?
+  password     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user user @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  address   String?
+  notes     String?
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  user   @relation(fields: [userId], references: [id])
+  debts Debt[]
+
+  @@index([userId])
+  @@index([userId, name])
+}
+
+model Debt {
+  id          String   @id @default(cuid())
+  customerId  String
+  userId      String
+  amount      Float
+  paidAmount  Float    @default(0)
+  description String?
+  dueDate     DateTime?
+  status      String   @default("active")
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id])
+  user     user     @relation(fields: [userId], references: [id])
+  payments Payment[]
+
+  @@index([userId])
+  @@index([customerId])
+  @@index([userId, status])
+  @@index([dueDate])
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  debtId    String
+  userId    String
+  amount    Float
+  method    String   @default("cash")
+  note      String?
+  createdAt DateTime @default(now())
+
+  debt Debt @relation(fields: [debtId], references: [id])
+  user user @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([debtId])
+  @@index([createdAt])
+}
+
+model Article {
+  id             String    @id @default(cuid())
+  title          String
+  slug           String    @unique
+  content        String
+  excerpt        String?
+  author         String?
+  featuredImage  String?
+  status         String    @default("draft")
+  seoTitle       String?
+  seoDescription String?
+  userId         String
+  categoryId     String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user     user         @relation(fields: [userId], references: [id])
+  category Category?    @relation(fields: [categoryId], references: [id])
+  tags     ArticleTag[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([slug])
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String
+  slug     String    @unique
+  articles Article[]
+
+  @@index([slug])
+}
+
+model Tag {
+  id       String       @id @default(cuid())
+  name     String
+  slug     String       @unique
+  articles ArticleTag[]
+
+  @@index([slug])
+}
+
+model ArticleTag {
+  articleId String
+  tagId     String
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tagId])
+  @@index([articleId])
+  @@index([tagId])
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String?
+  message   String
+  status    String   @default("new")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String?
+  email     String?
+  category  String   @default("general")
+  message   String
+  rating    Int?
+  status    String   @default("new")
+  page      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user user? @relation(fields: [userId], references: [id])
+
+  @@index([status])
+  @@index([userId])
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  event     String
+  metadata  String?
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user user? @relation(fields: [userId], references: [id])
+
+  @@index([event])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  user user @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([entity])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model StoreSettings {
+  id                     String @id @default(cuid())
+  userId                 String @unique
+  currency               String @default("DZD")
+  locale                 String @default("ar")
+  timezone               String @default("Africa/Algiers")
+  receiptFooter          String?
+  defaultPaymentMethod   String @default("cash")
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  user user @relation(fields: [userId], references: [id])
+}
+
+model Subscription {
+  id            String    @id @default(cuid())
+  userId        String    @unique
+  plan          String    @default("free")
+  status        String    @default("active")
+  trialEndsAt   DateTime?
+  currentPeriodStart DateTime @default(now())
+  currentPeriodEnd   DateTime?
+  chargilySubscriptionId String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          user            @relation(fields: [userId], references: [id])
+  payments      PaymentHistory[]
+
+  @@index([status])
+  @@index([chargilySubscriptionId])
+}
+
+model PaymentHistory {
+  id                String   @id @default(cuid())
+  subscriptionId    String
+  userId            String
+  amount            Float
+  currency          String   @default("DZD")
+  status            String   @default("completed")
+  chargilyPaymentId String?
+  method            String?
+  createdAt         DateTime @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id])
+  user          user         @relation(fields: [userId], references: [id])
+
+  @@index([subscriptionId])
+  @@index([userId])
+}
